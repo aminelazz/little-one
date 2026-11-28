@@ -1,0 +1,66 @@
+{
+  "name": "little-one-overlay",
+  "version": "1.1.0",
+  "description": "Cross-platform transparent desktop cat overlay that reacts in real-time to keyboard, mouse, and gamepad inputs.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:linux": "electron . --enable-transparent-visuals --disable-gpu-sandbox",
+    "dist": "npx --yes electron-builder",
+    "dist:win": "npx --yes electron-builder --win",
+    "dist:linux": "npx --yes electron-builder --linux"
+  },
+  "keywords": [
+    "desktop-pet",
+    "overlay",
+    "electron",
+    "threejs",
+    "bongo-cat"
+  ],
+  "license": "MIT",
+  "author": "LittleOne <support@littleone.local>",
+  "homepage": "https://github.com/little-one/little-one",
+  "dependencies": {
+    "three": "^0.170.0",
+    "uiohook-napi": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  },
+  "build": {
+    "appId": "com.littleone.desktopcat",
+    "productName": "LittleOne",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "artifactName": "little-one-v${version}-x86_64.${ext}"
+    },
+    "portable": {
+      "artifactName": "little-one-v${version}-x86_64-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "artifactName": "little-one-v${version}-x86_64.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    }
+  }
+}

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>LittleOne Desktop Cat</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Three.js WebGL Stage -->
+    <div id="canvas-container"></div>
+
+    <!-- Floating Hover Toolbar (hidden when locked) -->
+    <div id="hud-top" class="hud-top" aria-label="Overlay controls">
+      <div id="drag-handle" class="hud-pill drag-handle" title="Drag to move overlay">
+        <span class="grip">⠿</span>
+        <span class="hud-label">Move</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-gamepad" class="hud-btn" title="Toggle Gamepad Mode">🎮</button>
+        <button id="btn-sound" class="hud-btn" title="Toggle Cozy Sound FX">🔇</button>
+        <button id="btn-demo" class="hud-btn" title="Toggle Demo Typing">▶</button>
+        <button id="btn-privacy" class="hud-btn" title="Privacy Mode (Ctrl+Alt+P)">🛡️</button>
+        <button id="btn-settings" class="hud-btn" title="Customize Cat & Settings">🎨</button>
+        <button id="btn-lock" class="hud-btn" title="Lock / Click-Through (Ctrl+Alt+L)">🔓</button>
+      </div>
+    </div>
+
+    <!-- Live WPM & Keystrokes Pill -->
+    <div id="stats-pill" class="stats-pill" hidden>
+      <span id="stats-wpm">0 WPM</span>
+      <span class="stats-sep">·</span>
+      <span id="stats-keys">0 keys</span>
+    </div>
+
+    <!-- Friendly Speech Bubble (Pomodoro break reminder) -->
+    <button id="cat-bubble" class="cat-bubble" hidden title="Click to dismiss">
+      💧 Time for a stretch &amp; water break!
+    </button>
+
+    <!-- Global Hook Status Badge -->
+    <div id="hook-warning" class="hook-warning" hidden title="Global keyboard hook needs permission">
+      ⚠️ Local input only
+    </div>
+
+    <!-- Bottom-right Resize Handle (hidden when locked) -->
+    <div id="resize-handle" class="resize-handle" title="Drag to resize (or Ctrl + Scroll)">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <path d="M14 4L4 14M14 9L9 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Status Toast -->
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- Customization & Settings Drawer -->
+    <aside id="settings-drawer" class="settings-drawer" hidden>
+      <header class="drawer-header">
+        <div class="drawer-title">
+          <span class="cat-badge">🐾</span>
+          <span>LittleOne Studio</span>
+        </div>
+        <button id="btn-close-drawer" class="icon-close" title="Close">✕</button>
+      </header>
+
+      <nav class="drawer-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="coats">Coats</button>
+        <button class="tab-btn" data-tab="gear">Gear</button>
+        <button class="tab-btn" data-tab="shape">Shape</button>
+        <button class="tab-btn" data-tab="overlay">Overlay</button>
+      </nav>
+
+      <div class="drawer-body">
+        <!-- TAB 1: COATS, COLORS & PROFILES -->
+        <section id="tab-coats" class="tab-panel active">
+          <div class="section-label">15 Coat Presets</div>
+          <div id="coat-grid" class="coat-grid"></div>
+
+          <div class="section-label" style="margin-top: 10px;">Custom &amp; Gear Colors</div>
+          <div class="color-rows">
+            <label class="color-chip"><span>Fur</span><input type="color" id="col-fur" /></label>
+            <label class="color-chip"><span>Ears/Tail</span><input type="color" id="col-ear" /></label>
+            <label class="color-chip"><span>Paws</span><input type="color" id="col-paw" /></label>
+            <label class="color-chip"><span>Eyes</span><input type="color" id="col-eye" /></label>
+            <label class="color-chip"><span>Keyboard</span><input type="color" id="col-keyboard" /></label>
+            <label class="color-chip"><span>Mouse</span><input type="color" id="col-mouse" /></label>
+          </div>
+
+          <div class="section-label" style="margin-top: 10px;">Saved Cat Profiles</div>
+          <div class="profile-save-row">
+            <input type="text" id="profile-name-input" class="text-input" maxlength="24" placeholder="Name your cat (e.g. Mochi)" />
+            <button id="btn-save-profile" class="primary-btn compact-btn">Save</button>
+          </div>
+          <div id="profile-list" class="profile-list"></div>
+        </section>
+
+        <!-- TAB 2: WEARABLES & DESK PROPS -->
+        <section id="tab-gear" class="tab-panel">
+          <div class="section-label">Hats &amp; Headwear</div>
+          <div class="chip-grid" data-setting="hat">
+            <button class="choice-chip" data-value="none">None</button>
+            <button class="choice-chip" data-value="headset">🎧 Headset</button>
+            <button class="choice-chip" data-value="witch">🧙 Witch</button>
+            <button class="choice-chip" data-value="sprout">🌱 Sprout</button>
+            <button class="choice-chip" data-value="crown">👑 Crown</button>
+          </div>
+
+          <div class="section-label" style="margin-top: 10px;">Glasses</div>
+          <div class="chip-grid" data-setting="glasses">
+            <button class="choice-chip" data-value="none">None</button>
+            <button class="choice-chip" data-value="round">👓 Round</button>
+            <button class="choice-chip" data-value="sunglasses">🕶️ Shades</button>
+          </div>
+
+          <div class="section-label" style="margin-top: 10px;">Collar</div>
+          <div class="chip-grid" data-setting="collar">
+            <button class="choice-chip" data-value="none">None</button>
+            <button class="choice-chip" data-value="bell">🔔 Bell</button>
+            <button class="choice-chip" data-value="bowtie">🎀 Bow Tie</button>
+          </div>
+
+          <div class="section-label" style="margin-top: 10px;">Desk Props</div>
+          <div class="chip-grid" data-setting="deskProp">
+            <button class="choice-chip" data-value="none">None</button>
+            <button class="choice-chip" data-value="coffee">☕ Coffee</button>
+            <button class="choice-chip" data-value="boba">🧋 Boba</button>
+            <button class="choice-chip" data-value="plant">🪴 Plant</button>
+          </div>
+
+          <div class="toggle-list" style="margin-top: 10px;">
+            <label class="toggle-item">
+              <span>Auto Nightcap When Sleeping 🧢</span>
+              <input type="checkbox" id="opt-autoNightcap" />
+            </label>
+            <label class="toggle-item">
+              <span>Show Cozy Mousepad</span>
+              <input type="checkbox" id="opt-showMousepad" />
+            </label>
+          </div>
+        </section>
+
+        <!-- TAB 3: PROPORTIONS -->
+        <section id="tab-shape" class="tab-panel">
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="prop-headSize">Head Size</label>
+              <span id="val-headSize" class="slider-val">1.00</span>
+            </div>
+            <input type="range" id="prop-headSize" min="0.80" max="1.25" step="0.01" />
+
+            <div class="slider-row">
+              <label for="prop-bodyWidth">Body Chonk</label>
+              <span id="val-bodyWidth" class="slider-val">1.00</span>
+            </div>
+            <input type="range" id="prop-bodyWidth" min="0.80" max="1.30" step="0.01" />
+
+            <div class="slider-row">
+              <label for="prop-eyeSize">Eye Size</label>
+              <span id="val-eyeSize" class="slider-val">1.00</span>
+            </div>
+            <input type="range" id="prop-eyeSize" min="0.75" max="1.30" step="0.01" />
+
+            <div class="slider-row">
+              <label for="prop-eyeSpread">Eye Spacing</label>
+              <span id="val-eyeSpread" class="slider-val">1.00</span>
+            </div>
+            <input type="range" id="prop-eyeSpread" min="0.80" max="1.25" step="0.01" />
+
+            <div class="slider-row">
+              <label for="prop-earSize">Ear Size</label>
+              <span id="val-earSize" class="slider-val">1.00</span>
+            </div>
+            <input type="range" id="prop-earSize" min="0.75" max="1.35" step="0.01" />
+
+            <div class="slider-row">
+              <label for="prop-pawSize">Paw Size</label>
+              <span id="val-pawSize" class="slider-val">1.00</span>
+            </div>
+            <input type="range" id="prop-pawSize" min="0.80" max="1.30" step="0.01" />
+          </div>
+          <button id="btn-reset-shape" class="secondary-btn">Reset Proportions</button>
+        </section>
+
+        <!-- TAB 4: OVERLAY, AUDIO & PRODUCTIVITY -->
+        <section id="tab-overlay" class="tab-panel">
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="opt-scale">Overlay Size</label>
+              <span id="val-scale" class="slider-val">100%</span>
+            </div>
+            <input type="range" id="opt-scale" min="45" max="220" step="1" />
+            <div class="preset-pills">
+              <button class="pill-btn" data-scale="55">Mini</button>
+              <button class="pill-btn" data-scale="75">Small</button>
+              <button class="pill-btn" data-scale="100">Default</button>
+              <button class="pill-btn" data-scale="135">Large</button>
+              <button class="pill-btn" data-scale="170">XL</button>
+            </div>
+
+            <div class="slider-row" style="margin-top: 8px;">
+              <label for="opt-opacity">Opacity</label>
+              <span id="val-opacity" class="slider-val">100%</span>
+            </div>
+            <input type="range" id="opt-opacity" min="0.25" max="1.0" step="0.01" />
+          </div>
+
+          <div class="toggle-list">
+            <div class="toggle-item">
+              <span>Input Mode</span>
+              <select id="opt-inputMode" class="compact-select">
+                <option value="keyboard">⌨️ Keyboard &amp; Mouse</option>
+                <option value="gamepad">🎮 Gamepad Controller</option>
+              </select>
+            </div>
+            <label class="toggle-item">
+              <span>Left-Handed Mouse</span>
+              <input type="checkbox" id="opt-leftMouse" />
+            </label>
+            <label class="toggle-item">
+              <span>Show WPM &amp; Key Counter</span>
+              <input type="checkbox" id="opt-showStats" />
+            </label>
+            <label class="toggle-item">
+              <span>Cozy Sound FX</span>
+              <input type="checkbox" id="opt-soundEnabled" />
+            </label>
+            <div class="toggle-item">
+              <span>Key Switch Sound</span>
+              <select id="opt-keySoundType" class="compact-select">
+                <option value="thock">Thocky Mechanical</option>
+                <option value="clicky">Clicky Blue</option>
+                <option value="bubble">Soft Bubble</option>
+                <option value="off">Silent</option>
+              </select>
+            </div>
+            <label class="toggle-item">
+              <span>Purr &amp; Chirp on Pet</span>
+              <input type="checkbox" id="opt-purrEnabled" />
+            </label>
+            <div class="toggle-item">
+              <span>Break Reminder (Pomodoro)</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <select id="opt-pomodoroMinutes" class="compact-select">
+                  <option value="0">Off</option>
+                  <option value="25">25 min</option>
+                  <option value="45">45 min</option>
+                  <option value="60">60 min</option>
+                </select>
+                <button id="btn-test-break" class="mini-btn" title="Preview break reminder">Test</button>
+              </div>
+            </div>
+            <div class="toggle-item">
+              <span>Sleep After</span>
+              <select id="opt-sleepMinutes" class="compact-select">
+                <option value="0.5">30 sec</option>
+                <option value="1">1 min</option>
+                <option value="3">3 min</option>
+                <option value="5">5 min</option>
+                <option value="0">Never</option>
+              </select>
+            </div>
+            <label class="toggle-item">
+              <span>Show Keyboard</span>
+              <input type="checkbox" id="opt-showKeyboard" />
+            </label>
+            <label class="toggle-item">
+              <span>Show Mouse</span>
+              <input type="checkbox" id="opt-showMouse" />
+            </label>
+            <label class="toggle-item">
+              <span>Privacy Mode <kbd>Ctrl+Alt+P</kbd></span>
+              <input type="checkbox" id="opt-privacyMode" />
+            </label>
+            <label class="toggle-item">
+              <span>Green Screen (OBS)</span>
+              <input type="checkbox" id="opt-greenScreen" />
+            </label>
+          </div>
+
+          <div class="drawer-footer-actions">
+            <button id="btn-reset-pos" class="secondary-btn">Center / Reset Position</button>
+            <button id="btn-lock-from-drawer" class="primary-btn">Lock Click-Through (Ctrl+Alt+L)</button>
+          </div>
+
+          <p class="shortcut-hint">
+            Tip: Wave cursor fast near the cat to make it swat, hold its head to pet, drag ◢ or <code>Ctrl+Scroll</code> to resize!
+          </p>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <script src="keymap.js"></script>
+  <script type="module" src="renderer.js"></script>
+</body>
+</html>
