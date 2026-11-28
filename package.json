@@ -30,6 +30,7 @@
   "build": {
     "appId": "com.littleone.desktopcat",
     "productName": "LittleOne",
+    "npmRebuild": false,
     "directories": {
       "output": "dist"
     },
